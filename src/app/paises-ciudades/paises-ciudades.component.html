@@ -1,23 +1,37 @@
-<div class="row">
-  <div class="col-6 mb-2">
+@if (cargando) {
+  <p class="status">Cargando países…</p>
+}
+
+<div class="destino-grid">
+  <div class="field">
+    <label for="pais">País</label>
     <ng-select
+      labelForId="pais"
       [items]="paises"
       bindLabel="nombre"
       bindValue="id"
-      placeholder="Seleccione un país"
+      placeholder="Selecciona un país"
+      notFoundText="Sin resultados"
       [(ngModel)]="paisSeleccionado"
-      (change)="obtenerCiudades(paisSeleccionado)">
+      (change)="alCambiarPais($event)">
     </ng-select>
   </div>
-  <div class="col-6 mb-2" >
+  <div class="field">
+    <label for="ciudad">Ciudad</label>
     <ng-select
+      labelForId="ciudad"
       [items]="ciudades"
       bindLabel="nombre"
       bindValue="id"
-      placeholder="Seleccione una ciudad"
+      placeholder="Selecciona una ciudad"
+      notFoundText="Sin resultados"
       [(ngModel)]="ciudadSeleccionada"
       [disabled]="!paisSeleccionado"
-      (change)="actualizarDatosPaso()">
+      (change)="alCambiarCiudad($event)">
     </ng-select>
   </div>
 </div>
+
+@if (error) {
+  <p class="status is-error">{{ error }}</p>
+}

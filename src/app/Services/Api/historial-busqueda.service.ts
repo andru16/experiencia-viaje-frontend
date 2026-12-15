@@ -1,42 +1,37 @@
 import { Injectable } from '@angular/core';
-import axios, { AxiosResponse } from 'axios';
+import axios from 'axios';
+import { HistorialBusqueda } from '../../models/viaje';
+import { apiBase, isDemoMode } from './api-config';
+import { DemoBackendService } from './demo-backend.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class HistorialBusquedaService {
+  constructor(private demo: DemoBackendService) {}
 
-  private apiUrl = 'http://127.0.0.1:8000/api/historial-busqueda';
-  datos: any;
+  registrarDato(idPais: number, idCiudad: number, presupuesto: string): Promise<unknown> {
+    if (isDemoMode()) {
+      return Promise.resolve(this.demo.registrarBusqueda(idPais, idCiudad, presupuesto));
+    }
 
-
-  constructor() { }
-
-
-  async registrarDato(id_pais: number, id_ciudad: number, presupuesto:any){
-    axios.post(`${this.apiUrl}/registrar-busqueda`, {
-      id_pais: id_pais,
-      id_ciudad: id_ciudad,
-      presupuesto: presupuesto
-    })
-    .then(res => {
-      console.log(res);
-    })
-    .catch(error => {
-      console.log(error);
-
-    })
+    return axios.post(`${apiBase()}/historial-busqueda/registrar-busqueda`, {
+      id_pais: idPais,
+      id_ciudad: idCiudad,
+      presupuesto,
+    }).then((respuesta) => respuesta.data);
   }
 
-  // Método para consultar datos
-  async consultarDatos() {
-    return axios.get(`${this.apiUrl}/listar-historial`,)
-      .then( res => {
-        this.datos = res.data;
-        return this.datos; // Devuelve los datos aquí
-      })
-      .catch( err => {
-          console.log('error', err)
-      })
+  consultarDatos(): Promise<HistorialBusqueda[] | undefined> {
+    if (isDemoMode()) {
+      return Promise.resolve(this.demo.listarHistorial());
+    }
+
+    return axios.get<HistorialBusqueda[]>(`${apiBase()}/historial-busqueda/listar-historial`)
+      .then((respuesta) => respuesta.data)
+      .catch((error) => {
+        console.error('No se pudo consultar el historial', error);
+        return undefined;
+      });
   }
 }

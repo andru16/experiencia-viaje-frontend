@@ -20,10 +20,12 @@
               "zone.js"
             ],
             "tsConfig": "tsconfig.app.json",
+            "allowedCommonJsDependencies": ["autonumeric"],
             "assets": [
               {
-                "glob": "**/*",
-                "input": "public"
+                "glob": "favicon.png",
+                "input": "public",
+                "output": "/"
               }
             ],
             "styles": [
@@ -33,10 +35,11 @@
           },
           "configurations": {
             "production": {
+              "baseHref": "/experiencia-viaje-frontend/",
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "800kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -80,8 +83,9 @@
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               {
-                "glob": "**/*",
-                "input": "public"
+                "glob": "favicon.png",
+                "input": "public",
+                "output": "/"
               }
             ],
             "styles": [

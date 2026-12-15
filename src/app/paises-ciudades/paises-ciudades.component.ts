@@ -1,80 +1,83 @@
-import { HttpClient, HttpClientModule } from '@angular/common/http';
-import { Component, OnChanges, OnInit, SimpleChanges } from '@angular/core';
-import axios from 'axios';
-import { NgSelectModule } from '@ng-select/ng-select';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { Ciudad, Pais } from '../models/viaje';
+import { PaisesCiudadesApiService } from '../Services/Api/paises-ciudades-api.service';
 import { ValidadorPasosService } from '../Services/validador-pasos.service';
-
 
 @Component({
   selector: 'app-paises-ciudades',
   standalone: true,
-  imports: [ NgSelectModule, HttpClientModule, FormsModule],
+  imports: [NgSelectModule, FormsModule],
   templateUrl: './paises-ciudades.component.html',
-  styleUrl: './paises-ciudades.component.css'
 })
-export class PaisesCiudadesComponent implements OnInit, OnChanges{
+export class PaisesCiudadesComponent implements OnInit {
+  paises: Pais[] = [];
+  paisSeleccionado: number | null = null;
+  ciudades: Ciudad[] = [];
+  ciudadSeleccionada: number | null = null;
+  cargando = true;
+  error = '';
 
-  paises: any[] = [];
-  paisSeleccionado !: '';
+  constructor(
+    private api: PaisesCiudadesApiService,
+    private validadorPasos: ValidadorPasosService,
+  ) {}
 
-  ciudades: any[] = [];
-  ciudadSeleccionada !: '';
+  ngOnInit(): void {
+    const guardado = this.validadorPasos.obtenerDatos()['paso1']?.data;
 
-  constructor(private http: HttpClient, private validadorPasos: ValidadorPasosService) {}
-
-  ngOnInit() {
-    this.validadorPasos.pasoActualData.subscribe();
-
-    // Cargar los paisis inicialmente
-    this.obtenerPaises('');
+    this.api.obtenerPaises()
+      .then((paises) => {
+        this.paises = paises;
+        this.cargando = false;
+        if (!guardado) {
+          return;
+        }
+        this.paisSeleccionado = guardado.pais.id;
+        return this.api.obtenerCiudades(guardado.pais.id).then((ciudades) => {
+          this.ciudades = ciudades;
+          this.ciudadSeleccionada = guardado.ciudad.id;
+        });
+      })
+      .catch(() => {
+        this.cargando = false;
+        this.error = 'No se pudieron cargar los países. Revisa la conexión con el backend.';
+      });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['paisSeleccionado']) {
-      this.obtenerCiudades(this.paisSeleccionado);
+  alCambiarPais(item: Pais | null | undefined): void {
+    this.paisSeleccionado = item?.id ?? null;
+    this.ciudadSeleccionada = null;
+    this.ciudades = [];
+    this.error = '';
+    this.actualizarDatosPaso();
+
+    if (this.paisSeleccionado == null) {
+      return;
     }
 
-
+    this.api.obtenerCiudades(this.paisSeleccionado)
+      .then((ciudades) => {
+        this.ciudades = ciudades;
+      })
+      .catch(() => {
+        this.error = 'No se pudieron cargar las ciudades.';
+      });
   }
 
-  obtenerPaises(query: string) {
-
-    axios.get<any[]>('http://127.0.0.1:8000/api/paises/obtener')
-    .then(response => {
-      this.paises = response.data;
-
-    })
-    .catch(error => {
-      console.log('Error');
-    })
-
+  alCambiarCiudad(item: Ciudad | null | undefined): void {
+    this.ciudadSeleccionada = item?.id ?? null;
+    this.actualizarDatosPaso();
   }
 
-  obtenerCiudades(pais: string){
-    this.ciudadSeleccionada = '';
-
-    axios.get<any[]>(`http://127.0.0.1:8000/api/ciudades/obtener/${pais}`)
-    .then(response => {
-      this.ciudades = response.data;
-    })
-    .catch(error => {
-      console.log('Error');
-    })
-
-  }
-
-  actualizarDatosPaso(){
-    let pais = this.paises.find(pais => pais.id == this.paisSeleccionado);
-    let ciudad = this.ciudades.find(ciudad => ciudad.id == this.ciudadSeleccionada)
+  private actualizarDatosPaso(): void {
+    const pais = this.paises.find((item) => item.id === this.paisSeleccionado) ?? null;
+    const ciudad = this.ciudades.find((item) => item.id === this.ciudadSeleccionada) ?? null;
     this.validadorPasos.actualizarDataPasos(
       'paso1',
-      !!this.paisSeleccionado && !!this.ciudadSeleccionada,
-      {
-        pais: pais,
-        ciudad: ciudad
-      })
+      !!(pais && ciudad),
+      pais && ciudad ? { pais, ciudad } : null,
+    );
   }
-
-
 }

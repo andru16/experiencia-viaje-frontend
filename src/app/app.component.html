@@ -1,5 +1,60 @@
-<div NgIf="pasoActual == 1" class="d-flex justify-content-end mb-4">
-  <button type="button" class="btn btn-sm btn-siguiente fs-6" (click)="historialBusqueda()">Historial de busquedas</button>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14"></rect>
+        <path d="M24 13c-4.4 0-7.6 3.2-7.6 7.3 0 5.4 7.6 13.7 7.6 13.7s7.6-8.3 7.6-13.7c0-4.1-3.2-7.3-7.6-7.3zm0 9.8a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"></path>
+      </svg>
+      <div>
+        <p class="eyebrow">Planificador de viajes</p>
+        <h1>Experiencia Viaje</h1>
+      </div>
+    </div>
+    @if (demoMode) {
+      <p class="demo-pill">Modo demostración · datos de ejemplo</p>
+    }
+  </header>
+
+  <main>
+    @if (!enHistorial) {
+      <ol class="steps" aria-label="Pasos del planificador">
+        <li [class.is-active]="pasoActual === 1" [class.is-done]="pasoActual > 1" [attr.aria-current]="pasoActual === 1 ? 'step' : null">
+          <span class="step-index">1</span>
+          <span class="step-label">Destino</span>
+        </li>
+        <li [class.is-active]="pasoActual === 2" [class.is-done]="pasoActual > 2" [attr.aria-current]="pasoActual === 2 ? 'step' : null">
+          <span class="step-index">2</span>
+          <span class="step-label">Presupuesto</span>
+        </li>
+        <li [class.is-active]="pasoActual === 3" [attr.aria-current]="pasoActual === 3 ? 'step' : null">
+          <span class="step-index">3</span>
+          <span class="step-label">Resumen</span>
+        </li>
+      </ol>
+    }
+
+    <section class="panel">
+      @if (!enHistorial) {
+        <div class="panel-head">
+          <div>
+            <h2>{{ titulo }}</h2>
+            <p>{{ subtitulo }}</p>
+          </div>
+          @if (pasoActual === 1) {
+            <button type="button" class="btn-text" (click)="historialBusqueda()">Historial de búsquedas</button>
+          }
+        </div>
+      }
+
+      <router-outlet />
+
+      @if (!enHistorial) {
+        <botones-navegacion></botones-navegacion>
+      }
+    </section>
+  </main>
+
+  @if (demoMode) {
+    <p class="demo-note">Datos de ejemplo. Con la variable <code>API_URL</code> este mismo flujo consulta el backend Laravel.</p>
+  }
 </div>
-<router-outlet />
-<botones-navegacion class="mt-5" NgIf="isCurrentRouteBlocked()"></botones-navegacion>

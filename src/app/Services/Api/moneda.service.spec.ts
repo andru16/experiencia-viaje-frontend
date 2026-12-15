@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
 import { MonedaService } from './moneda.service';
@@ -6,7 +7,9 @@ describe('MonedaService', () => {
   let service: MonedaService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient()],
+    });
     service = TestBed.inject(MonedaService);
   });
 
