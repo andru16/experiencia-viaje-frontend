@@ -1,56 +1,72 @@
-import { Component } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { ClimaActual } from '../models/viaje';
 import { ClimaService } from '../Services/Api/clima.service';
 import { ValidadorPasosService } from '../Services/validador-pasos.service';
 
 @Component({
   selector: 'app-clima',
   standalone: true,
-  imports: [],
+  imports: [DecimalPipe],
   template: `
-
-  <div class="d-flex" >
-    <div>
-      <p class="fw-bold fs-3" style="line-height: 16px;">{{ datosPaso1.paso1.data.pais.nombre }},</p>
-      <p class="fw-bold fs-3" style="line-height: 2px;">{{ datosPaso1.paso1.data.ciudad.nombre }}</p>
-      <p class="fw-semibold fs-6">{{ datos.main.temp }}°C</p>
-    </div>
-
-    <!-- Aquí está el separador vertical -->
-    <div style="border-left:1px solid black;height:80px; margin-left: 20px; margin-right: 20px;"></div>
-
-    <div class="mr-5">
-      <p style="line-height: 2px;">Humedad: <strong>{{ datos.main.humidity }} </strong></p>
-      <p style="line-height: 2px;">Viento: <strong>{{ datos.wind.speed }}</strong></p>
-      <p style="line-height: 2px;">Visibilidad: <strong>{{ datos.visibility }}</strong></p>
-      <p style="line-height: 2px;">{{ datos.weather[0].description }}</p>
-    </div>
-  </div>
-
-
-
+    @if (sinDestino) {
+      <p class="status">Selecciona una ciudad para ver el clima.</p>
+    } @else if (errorClima) {
+      <p class="status is-error">No se pudo consultar el clima de esta ciudad.</p>
+    } @else if (!datos) {
+      <p class="status">Consultando el clima…</p>
+    } @else {
+      <p class="kicker">Clima ahora</p>
+      <p class="temp">{{ datos.main.temp | number:'1.0-1' }}°</p>
+      <p class="lugar">{{ ciudad }}, {{ pais }}</p>
+      <ul class="meteo">
+        <li><span>Estado</span><strong class="estado">{{ datos.weather[0].description }}</strong></li>
+        <li><span>Humedad</span><strong>{{ datos.main.humidity }} %</strong></li>
+        <li><span>Viento</span><strong>{{ datos.wind.speed }} m/s</strong></li>
+        <li><span>Visibilidad</span><strong>{{ visibilidad }}</strong></li>
+      </ul>
+    }
   `,
-  styles: ``
 })
-export class ClimaComponent {
-  datos: any;
-  datosPaso1: any;
+export class ClimaComponent implements OnInit {
+  datos: ClimaActual | null = null;
+  pais = '';
+  ciudad = '';
+  sinDestino = false;
+  errorClima = false;
 
-  constructor
-  (
+  get visibilidad(): string {
+    const metros = this.datos?.visibility ?? 0;
+    if (metros >= 1000) {
+      const kilometros = metros / 1000;
+      const texto = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format(kilometros);
+      return `${texto} km`;
+    }
+    return `${metros} m`;
+  }
+
+  constructor(
     private climaService: ClimaService,
-    private informacion: ValidadorPasosService
-  ) { }
+    private informacion: ValidadorPasosService,
+  ) {}
 
   ngOnInit(): void {
+    const destino = this.informacion.obtenerDatos()['paso1']?.data;
+    if (!destino) {
+      this.sinDestino = true;
+      return;
+    }
 
-    let ciudad  = this.informacion.obtenerCiudad();
+    this.pais = destino.pais.nombre;
+    this.ciudad = destino.ciudad.nombre;
 
-    this.climaService.getWeather(ciudad).subscribe(data => {
-      this.datos = data;
+    this.climaService.getWeather(this.ciudad).subscribe({
+      next: (data) => {
+        this.datos = data;
+      },
+      error: () => {
+        this.errorClima = true;
+      },
     });
-
-    this.datosPaso1 = this.informacion.obtenerDatos();
-
-
   }
 }

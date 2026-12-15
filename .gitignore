@@ -28,6 +28,9 @@ yarn-error.log
 !.vscode/extensions.json
 .history/*
 
+# Local API target. Empty or missing API_URL enables demo mode.
+.env
+
 # Miscellaneous
 /.angular/cache
 .sass-cache/

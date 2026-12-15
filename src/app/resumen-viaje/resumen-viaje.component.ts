@@ -1,32 +1,35 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ClimaComponent } from '../clima/clima.component';
-import { PresupuestoService } from '../Services/presupuesto.service';
 import { CambioMonedaService } from '../Services/Api/cambio-moneda.service';
+import { PresupuestoService } from '../Services/presupuesto.service';
 import { ValidadorPasosService } from '../Services/validador-pasos.service';
-import { CommonModule } from '@angular/common';
+import { formatearMontoLocal, formatearTasa, parsePresupuestoCop } from '../utils/formato';
 
 @Component({
   selector: 'app-resumen-viaje',
   standalone: true,
-  imports: [ CommonModule, ClimaComponent],
+  imports: [ClimaComponent, RouterLink],
   templateUrl: './resumen-viaje.component.html',
-  styleUrl: './resumen-viaje.component.css'
 })
-export class ResumenViajeComponent {
+export class ResumenViajeComponent implements OnInit {
+  listo = false;
+  pais = '';
+  ciudad = '';
+  codigoMoneda = '';
+  datosTasaDeCambio: number | null = null;
+  informacionMoneda = '';
+  presupuestoEnPesos = '';
+  presupuestoConvertido = '—';
+  cargandoCambio = false;
+  errorCambio = '';
 
-  pais: any;
-  ciudad: any;
-  codigoMoneda: any;
-  datosTasaDeCambio: any;
-  informacionMoneda: any;
-  presupuestoEnPesos: any = 0;
-  presupuestoConvertido: any = 0;
-
-  private codigosCiudadMap: { [key: string]: string } = {
-    'Dinamarca': 'DKK',
-    'Inglaterra': 'GBP',
-    'India': 'INR',
-    'Japón': 'JPY'
+  private codigosCiudadMap: Record<string, string> = {
+    Dinamarca: 'DKK',
+    Inglaterra: 'GBP',
+    India: 'INR',
+    Japón: 'JPY',
   };
 
   constructor(
@@ -36,41 +39,56 @@ export class ResumenViajeComponent {
   ) {}
 
   ngOnInit(): void {
+    const destino = this.informacion.obtenerDatos()['paso1']?.data;
+    if (!destino) {
+      return;
+    }
 
-    this.pais = this.informacion.obtenerDatos()['paso1']['data']['pais']['nombre'];
-    this.ciudad = this.informacion.obtenerDatos()['paso1']['data']['ciudad']['nombre'];
-    this.codigoMoneda = this.codigosCiudadMap[this.pais];
+    this.listo = true;
+    this.pais = destino.pais.nombre;
+    this.ciudad = destino.ciudad.nombre;
+    this.codigoMoneda = this.codigosCiudadMap[this.pais] ?? '';
     this.presupuestoEnPesos = this.presupuestoService.getPresupuesto();
-
-    this.obtenerTasaDeCambioYInformacionMoneda().then(() => {
-      this.convertirPresupuesto();
-    });
-
+    void this.cargarCambio();
   }
 
-  async obtenerTasaDeCambioYInformacionMoneda(): Promise<void> {
+  get tasaFormateada(): string {
+    return this.datosTasaDeCambio == null ? '—' : formatearTasa(this.datosTasaDeCambio);
+  }
+
+  private async cargarCambio(): Promise<void> {
+    if (!this.codigoMoneda) {
+      this.errorCambio = 'No hay una moneda asociada a este país.';
+      return;
+    }
+
+    this.cargandoCambio = true;
     try {
-      const respuestaTasaDeCambio = await this.cambioMonedaService.obtenerTasaDeCambio('COP').toPromise();
-      this.datosTasaDeCambio = respuestaTasaDeCambio.conversion_rates[this.codigoMoneda];
+      const respuesta = await firstValueFrom(this.cambioMonedaService.obtenerTasaDeCambio('COP'));
+      const tasa = respuesta.conversion_rates[this.codigoMoneda];
+      if (tasa == null) {
+        this.errorCambio = 'No hay tasa de cambio para este destino.';
+        return;
+      }
 
-      this.informacionMoneda = await this.cambioMonedaService.obtenerInformacionMoneda(this.codigoMoneda).toPromise();
-      console.log(this.informacionMoneda);
-
-    } catch (error) {
-      console.error('Error al obtener datos:', error);
+      this.datosTasaDeCambio = tasa;
+      this.informacionMoneda = await firstValueFrom(
+        this.cambioMonedaService.obtenerInformacionMoneda(this.codigoMoneda),
+      );
+      this.convertirPresupuesto();
+    } catch {
+      this.errorCambio = 'No se pudo consultar la tasa de cambio.';
+    } finally {
+      this.cargandoCambio = false;
     }
   }
 
-  convertirPresupuesto(): void {
-
-    let presupuesto = this.presupuestoEnPesos;
-    presupuesto = presupuesto.replace(/\./g, '').replace(/,/g, '.');
-    presupuesto = parseFloat(presupuesto);
-
-    let presupuestoMonedaLocal = presupuesto * this.datosTasaDeCambio;
-
-    this.presupuestoConvertido = presupuestoMonedaLocal.toLocaleString('de-DE', {minimumFractionDigits: 2})
-
+  private convertirPresupuesto(): void {
+    if (this.datosTasaDeCambio == null) {
+      this.presupuestoConvertido = '—';
+      return;
+    }
+    const presupuesto = parsePresupuestoCop(this.presupuestoEnPesos);
+    this.presupuestoConvertido = formatearMontoLocal(presupuesto * this.datosTasaDeCambio);
   }
-
 }

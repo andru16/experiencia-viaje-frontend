@@ -2,14 +2,14 @@ import { Injectable } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class RouteService {
-
-  private currentUrl!: string ;
+  private currentUrl = '';
 
   constructor(private router: Router) {
-    this.router.events.subscribe(event => {
+    this.currentUrl = this.router.url;
+    this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.currentUrl = event.urlAfterRedirects;
       }

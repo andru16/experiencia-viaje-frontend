@@ -1,32 +1,39 @@
-<div class="d-flex justify-content-center">
-  <div class="card m-1 ">
-    <div class="card-body">
-      <h6>Detalles Seleccionados</h6>
-      <div class="mt-1">
-        <p style="line-height: 2px;">País:<strong> {{pais}} </strong></p>
-        <p style="line-height: 2px;">Ciudad:<strong> {{ciudad}} </strong></p>
-        <p style="line-height: 2px;">Presupuesto: <strong> ${{ presupuestoEnPesos }}</strong></p>
+@if (!listo) {
+  <div class="vacio">
+    <p>Elige un destino antes de abrir el resumen.</p>
+    <a routerLink="/paises-ciudades/inicio">Volver al inicio</a>
+  </div>
+} @else {
+  <div class="resumen">
+    <article class="dato dato-destino">
+      <div>
+        <p class="kicker">Destino</p>
+        <h3>{{ ciudad }}</h3>
+        <p class="lugar">{{ pais }}</p>
       </div>
+      <div class="presupuesto-cop">
+        <p class="kicker">Presupuesto</p>
+        <p class="monto">{{ presupuestoEnPesos || '0,00' }}</p>
+        <p class="unidad">Pesos colombianos</p>
+      </div>
+    </article>
 
-    </div>
-  </div>
-</div>
-<div class="d-flex justify-content-center">
-  <div class="card m-1 p-1">
-    <div class="card-body">
+    <article class="dato">
       <app-clima></app-clima>
-    </div>
+    </article>
+
+    <article class="dato">
+      <p class="kicker">Moneda local</p>
+      @if (cargandoCambio) {
+        <p class="status">Consultando la tasa…</p>
+      } @else if (errorCambio) {
+        <p class="status is-error">{{ errorCambio }}</p>
+      } @else {
+        <h3>{{ informacionMoneda }}</h3>
+        <p class="lugar">{{ codigoMoneda }}</p>
+        <p class="monto">{{ presupuestoConvertido }}</p>
+        <p class="unidad">1 COP = {{ tasaFormateada }} {{ codigoMoneda }}</p>
+      }
+    </article>
   </div>
-  <div class="card m-1 ">
-    <div class="card-body">
-      <p style="line-height: 2px;">Moneda: <strong> {{informacionMoneda}} - {{codigoMoneda}} </strong></p>
-      <p style="line-height: 2px;">Presupuesto moneda local: <strong>{{presupuestoConvertido}}</strong></p>
-      <p style="line-height: 2px;">Tasa de Cambio: <strong>{{ datosTasaDeCambio }}</strong></p>
-
-    </div>
-  </div>
-
-</div>
-<div>
-
-</div>
+}

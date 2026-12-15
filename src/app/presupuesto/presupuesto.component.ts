@@ -1,45 +1,61 @@
 import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import AutoNumeric from 'autonumeric';
-import { ValidadorPasosService } from '../Services/validador-pasos.service';
-import { fromEvent } from 'rxjs';
 import { PresupuestoService } from '../Services/presupuesto.service';
+import { parsePresupuestoCop } from '../utils/formato';
 
 @Component({
   selector: 'app-presupuesto',
   standalone: true,
-  imports: [FormsModule],
+  imports: [],
   template: `
-    <div class="form-floating mb-3">
-      <input type="text" class="form-control" id="presupuesto" #presupuesto [(ngModel)]="presupuestoViaje" (input)="onInput()">
-      <label for="presupuesto">Presupuesto</label>
+    <div class="field field-presupuesto">
+      <label for="presupuesto">Presupuesto (COP)</label>
+      <input
+        id="presupuesto"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        #presupuesto
+        (input)="onInput()"
+        (blur)="onInput()">
+      <p class="ayuda">El resumen convierte este valor a la moneda del país elegido.</p>
     </div>
   `,
-  styles: ``
 })
 export class PresupuestoComponent implements AfterViewInit {
+  @ViewChild('presupuesto') presupuesto!: ElementRef<HTMLInputElement>;
+  private autoNumeric?: AutoNumeric;
 
-  @ViewChild('presupuesto') presupuesto!: ElementRef;
-  presupuestoViaje: string = ''
+  constructor(private presupuestoService: PresupuestoService) {}
 
-  constructor
-  (
-    private presupuestoService: PresupuestoService,
-  ){}
-
-  ngAfterViewInit(){
-    new AutoNumeric(this.presupuesto.nativeElement, {
-      decimalCharacter : ',',
-      digitGroupSeparator : '.',
+  ngAfterViewInit(): void {
+    this.autoNumeric = new AutoNumeric(this.presupuesto.nativeElement, {
+      decimalCharacter: ',',
+      digitGroupSeparator: '.',
       modifyValueOnWheel: false,
-      emptyInputBehavior: '0',
-      decimalPlaces: 2
+      emptyInputBehavior: 'zero',
+      decimalPlaces: 2,
+      allowDecimalPadding: true,
     });
+
+    const guardado = this.presupuestoService.getPresupuesto();
+    if (guardado) {
+      this.autoNumeric.set(parsePresupuestoCop(guardado));
+    }
+
+    this.publicar();
   }
 
-
-  onInput() {
-    this.presupuestoService.setPresupuesto(this.presupuestoViaje);
+  onInput(): void {
+    this.publicar();
   }
 
+  private publicar(): void {
+    const numero = this.autoNumeric?.getNumber() ?? 0;
+    const texto = new Intl.NumberFormat('es-CO', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(numero ?? 0);
+    this.presupuestoService.setPresupuesto(texto);
+  }
 }
